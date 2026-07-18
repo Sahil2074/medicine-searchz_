@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Materia — Medicine Index</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#F1F2EA;
+    --paper-card:#FBFAF5;
+    --ink:#1E2A22;
+    --ink-soft:#4B5750;
+    --pine:#2F6E5C;
+    --pine-dark:#1C4436;
+    --pine-pale:#E3ECE6;
+    --amber:#C17A34;
+    --amber-pale:#F3E4D0;
+    --alert:#A83C36;
+    --alert-pale:#F3DEDA;
+    --line:#D6D7CB;
+    --radius:2px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'Inter',sans-serif;
+    -webkit-font-smoothing:antialiased;
+    min-height:100vh;
+  }
+  ::selection{background:var(--pine); color:var(--paper-card);}
+
+  /* ---------- texture ---------- */
+  .grain{
+    position:fixed; inset:0; pointer-events:none; z-index:1000;
+    opacity:0.035; mix-blend-mode:multiply;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  /* ---------- header ---------- */
+  header{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:26px 48px; border-bottom:1px solid var(--line);
+    position:sticky; top:0; background:rgba(241,242,234,0.92);
+    backdrop-filter:blur(6px); z-index:50;
+  }
+  .brand{display:flex; align-items:center; gap:12px;}
+  .brand svg{width:30px; height:30px; flex-shrink:0;}
+  .brand-text{display:flex; flex-direction:column; line-height:1.05;}
+  .brand-text .name{
+    font-family:'Fraunces',serif; font-weight:600; font-size:21px; letter-spacing:0.01em; color:var(--pine-dark);
+  }
+  .brand-text .sub{
+    font-family:'IBM Plex Mono',monospace; font-size:10px; letter-spacing:0.14em; text-transform:uppercase; color:var(--ink-soft); margin-top:2px;
+  }
+  .header-note{
+    font-family:'IBM Plex Mono',monospace; font-size:11px; color:var(--ink-soft);
+    text-align:right; max-width:260px; line-height:1.5; letter-spacing:0.01em;
+  }
+  @media (max-width:720px){ .header-note{display:none;} header{padding:20px 22px;} }
+
+  /* ---------- hero ---------- */
+  .hero{
+    padding:64px 48px 40px; max-width:900px; margin:0 auto; text-align:center;
+  }
+  .eyebrow{
+    font-family:'IBM Plex Mono',monospace; font-size:11px; letter-spacing:0.18em; text-transform:uppercase;
+    color:var(--amber); margin-bottom:18px;
+  }
+  h1{
+    font-family:'Fraunces',serif; font-weight:600; font-size:clamp(34px,5.4vw,58px);
+    line-height:1.04; margin:0 0 18px; color:var(--ink);
+    letter-spacing:-0.01em;
+  }
+  h1 em{font-style:italic; color:var(--pine);}
+  .hero p{
+    font-size:16px; color:var(--ink-soft); max-width:520px; margin:0 auto 36px; line-height:1.6;
+  }
+
+  /* ---------- search ---------- */
+  .search-wrap{ max-width:620px; margin:0 auto; position:relative; }
+  .search-box{
+    display:flex; align-items:center; gap:12px;
+    background:var(--paper-card); border:1.5px solid var(--ink);
+    border-radius:100px; padding:8px 10px 8px 22px;
+    box-shadow:4px 4px 0 var(--pine);
+    transition:box-shadow .18s ease, transform .18s ease;
+  }
+  .search-box:focus-within{ box-shadow:6px 6px 0 var(--pine); transform:translate(-2px,-2px); }
+  .search-box svg{ width:18px; height:18px; color:var(--ink-soft); flex-shrink:0; }
+  .search-box input{
+    border:none; outline:none; background:transparent; flex:1;
+    font-family:'Inter',sans-serif; font-size:16px; color:var(--ink); padding:8px 0;
+  }
+  .search-box input::placeholder{ color:#9AA39C; }
+  .clear-btn{
+    border:none; background:var(--pine); color:var(--paper-card); width:32px; height:32px; border-radius:50%;
+    cursor:pointer; font-size:16px; display:none; align-items:center; justify-content:center; flex-shrink:0;
+  }
+  .clear-btn.show{ display:flex; }
+  .result-count{
+    font-family:'IBM Plex Mono',monospace; font-size:11px; color:var(--ink-soft); margin-top:14px; letter-spacing:0.04em;
+  }
+
+  /* ---------- chips ---------- */
+  .chips{
+    display:flex; gap:9px; flex-wrap:wrap; justify-content:center; margin-top:22px;
+  }
+  .chip{
+    font-family:'IBM Plex Mono',monospace; font-size:11.5px; letter-spacing:0.03em;
+    padding:7px 14px; border:1px solid var(--line); border-radius:100px; background:var(--paper-card);
+    color:var(--ink-soft); cursor:pointer; transition:all .15s ease; white-space:nowrap;
+  }
+  .chip:hover{ border-color:var(--pine); color:var(--pine-dark); }
+  .chip.active{ background:var(--pine); border-color:var(--pine); color:var(--paper-card); }
+
+  /* ---------- grid ---------- */
+  main{ max-width:1180px; margin:0 auto; padding:36px 48px 100px; }
+  .grid{
+    display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:18px;
+  }
+  .card{
+    background:var(--paper-card); border:1px solid var(--line); border-radius:var(--radius);
+    padding:22px 20px 20px; cursor:pointer; position:relative; overflow:hidden;
+    transition:transform .16s ease, box-shadow .16s ease, border-color .16s ease;
+  }
+  .card::before{
+    content:""; position:absolute; left:0; top:0; bottom:0; width:4px; background:var(--cat-color, var(--pine));
+  }
+  .card:hover{ transform:translateY(-3px); box-shadow:0 10px 24px -14px rgba(28,68,54,0.4); border-color:var(--cat-color, var(--pine)); }
+  .card-top{ display:flex; justify-content:space-between; align-items:flex-start; gap:10px; margin-bottom:12px; }
+  .card-badge{
+    font-family:'IBM Plex Mono',monospace; font-size:9.5px; letter-spacing:0.1em; text-transform:uppercase;
+    color:var(--cat-color, var(--pine)); background:var(--cat-bg, var(--pine-pale)); padding:4px 8px; border-radius:100px;
+  }
+  .card h3{
+    font-family:'Fraunces',serif; font-weight:600; font-size:20px; margin:0 0 3px; color:var(--ink); line-height:1.15;
+  }
+  .card .brands{
+    font-size:12px; color:var(--ink-soft); font-style:italic; margin-bottom:10px;
+  }
+  .card p{ font-size:13.5px; color:var(--ink-soft); line-height:1.55; margin:0; }
+  .card .arrow{
+    position:absolute; bottom:16px; right:18px; font-family:'IBM Plex Mono',monospace; font-size:16px; color:var(--cat-color,var(--pine));
+    opacity:0; transform:translateX(-4px); transition:all .16s ease;
+  }
+  .card:hover .arrow{ opacity:1; transform:translateX(0); }
+
+  .empty{
+    text-align:center; padding:80px 20px; color:var(--ink-soft);
+  }
+  .empty svg{ width:44px; height:44px; margin-bottom:16px; color:var(--line); }
+  .empty h3{ font-family:'Fraunces',serif; font-size:22px; color:var(--ink); margin:0 0 8px; }
+  .empty p{ font-size:14px; max-width:340px; margin:0 auto; line-height:1.6; }
+
+  /* ---------- detail overlay ---------- */
+  .overlay{
+    position:fixed; inset:0; background:rgba(20,28,23,0.5); z-index:200;
+    display:flex; align-items:flex-start; justify-content:center;
+    padding:48px 20px; overflow-y:auto; opacity:0; pointer-events:none;
+    transition:opacity .22s ease;
+  }
+  .overlay.open{ opacity:1; pointer-events:all; }
+  .label{
+    background:var(--paper-card); width:100%; max-width:680px; border-radius:3px;
+    position:relative; box-shadow:0 30px 60px -20px rgba(15,25,20,0.45);
+    transform:translateY(14px) scale(0.98); transition:transform .24s ease;
+    margin:auto;
+  }
+  .overlay.open .label{ transform:translateY(0) scale(1); }
+  .label-head{
+    background:var(--pine-dark); color:var(--paper-card); padding:28px 30px 24px; position:relative;
+    border-radius:3px 3px 0 0;
+  }
+  .label-head::after{
+    content:""; position:absolute; left:0; right:0; bottom:-1px; height:14px;
+    background-image:radial-gradient(circle at 8px 0, transparent 7px, var(--pine-dark) 7px);
+    background-size:16px 14px; background-repeat:repeat-x;
+  }
+  .close-btn{
+    position:absolute; top:20px; right:22px; background:rgba(255,255,255,0.12); border:none; color:var(--paper-card);
+    width:30px; height:30px; border-radius:50%; cursor:pointer; font-size:15px; line-height:1;
+  }
+  .close-btn:hover{ background:rgba(255,255,255,0.22); }
+  .label-badge{
+    font-family:'IBM Plex Mono',monospace; font-size:10px; letter-spacing:0.14em; text-transform:uppercase;
+    opacity:0.75; margin-bottom:10px;
+  }
+  .label-head h2{ font-family:'Fraunces',serif; font-weight:600; font-size:32px; margin:0 0 6px; letter-spacing:-0.01em; }
+  .label-head .brands{ font-size:13.5px; opacity:0.8; font-style:italic; }
+
+  .label-body{ padding:30px 30px 8px; }
+  .lb-section{ padding:18px 0; border-bottom:1px dashed var(--line); }
+  .lb-section:last-child{ border-bottom:none; }
+  .lb-label{
+    font-family:'IBM Plex Mono',monospace; font-size:10.5px; letter-spacing:0.13em; text-transform:uppercase;
+    color:var(--pine); margin-bottom:10px; display:flex; align-items:center; gap:8px;
+  }
+  .lb-label::before{ content:""; width:5px; height:5px; border-radius:50%; background:var(--pine); }
+  .lb-section p{ font-size:14.5px; line-height:1.65; color:var(--ink); margin:0; }
+  .lb-section ul{ margin:0; padding-left:18px; }
+  .lb-section li{ font-size:14px; line-height:1.7; color:var(--ink); }
+
+  .dosage-grid{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .dosage-box{ background:var(--pine-pale); border-radius:2px; padding:12px 14px; }
+  .dosage-box .k{ font-family:'IBM Plex Mono',monospace; font-size:9.5px; text-transform:uppercase; letter-spacing:0.1em; color:var(--pine-dark); opacity:0.75; margin-bottom:5px; }
+  .dosage-box .v{ font-family:'IBM Plex Mono',monospace; font-size:13.5px; color:var(--pine-dark); font-weight:600; line-height:1.4; }
+  @media (max-width:520px){ .dosage-grid{ grid-template-columns:1fr; } }
+
+  .warn-box{
+    background:var(--alert-pale); border-left:3px solid var(--alert); border-radius:2px; padding:14px 16px;
+  }
+  .warn-box .lb-label{ color:var(--alert); }
+  .warn-box .lb-label::before{ background:var(--alert); }
+  .warn-box p, .warn-box li{ color:#5E2420; }
+
+  .label-foot{
+    padding:18px 30px 26px; font-family:'IBM Plex Mono',monospace; font-size:10.5px; color:var(--ink-soft);
+    line-height:1.6; background:var(--amber-pale); border-radius:0 0 3px 3px; margin-top:6px;
+  }
+  .label-foot strong{ color:var(--amber); }
+
+  /* ---------- footer ---------- */
+  footer{
+    border-top:1px solid var(--line); padding:30px 48px; text-align:center;
+    font-family:'IBM Plex Mono',monospace; font-size:11px; color:var(--ink-soft); letter-spacing:0.02em; line-height:1.7;
+  }
+
+  @media (max-width:600px){
+    main{ padding:28px 20px 80px; }
+    .hero{ padding:44px 20px 30px; }
+    .label-body{ padding:24px 20px 6px; }
+    .label-head{ padding:22px 20px 20px; }
+  }
+</style>
+</head>
+<body>
+<div class="grain"></div>
+
+<header>
+  <div class="brand">
+    <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M10 4h12v4l3 15a4 4 0 0 1-4 5H11a4 4 0 0 1-4-5l3-15V4Z" stroke="#2F6E5C" stroke-width="1.8" stroke-linejoin="round"/>
+      <path d="M9 4h14" stroke="#2F6E5C" stroke-width="1.8" stroke-linecap="round"/>
+      <path d="M8.6 19h14.8" stroke="#2F6E5C" stroke-width="1.6" stroke-linecap="round"/>
+      <circle cx="16" cy="24" r="1.3" fill="#C17A34"/>
+    </svg>
+    <div class="brand-text">
+      <span class="name">Materia</span>
+      <span class="sub">Medicine Index</span>
+    </div>
+  </div>
+  <div class="header-note">Reference only — not a substitute for advice from a pharmacist or doctor.</div>
+</header>
+
+<section class="hero">
+  <div class="eyebrow">18 common medicines, plainly explained</div>
+  <h1>Know what you're<br><em>taking</em>, and why.</h1>
+  <p>Search by generic or brand name to see uses, dosage, side effects, and warnings — written the way a pharmacist would explain it across the counter.</p>
+
+  <div class="search-wrap">
+    <div class="search-box">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+      <input id="searchInput" type="text" placeholder="Search “ibuprofen”, “Tylenol”, or “heartburn”…" autocomplete="off">
+      <button class="clear-btn" id="clearBtn" aria-label="Clear search">✕</button>
+    </div>
+    <div class="result-count" id="resultCount"></div>
+  </div>
+
+  <div class="chips" id="chips"></div>
+</section>
+
+<main>
+  <div class="grid" id="grid"></div>
+  <div class="empty" id="emptyState" style="display:none;">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+    <h3>Nothing on the shelf for that</h3>
+    <p>Try a different name, or browse by category above — this index covers 18 common medicines, not a full formulary.</p>
+  </div>
+</main>
+
+<footer>
+  MATERIA IS AN EDUCATIONAL REFERENCE, NOT MEDICAL ADVICE.<br>
+  ALWAYS READ THE PACKAGE LEAFLET AND CONSULT A PHARMACIST OR DOCTOR BEFORE STARTING, STOPPING, OR COMBINING ANY MEDICINE.
+</footer>
+
+<div class="overlay" id="overlay">
+  <div class="label" id="labelContent"></div>
+</div>
+
+<script>
+const MEDICINES = [
+  {
+    name:"Paracetamol", brands:"Tylenol, Panadol, Calpol", category:"Pain & Fever", color:"#2F6E5C", bg:"#E3ECE6",
+    desc:"A first-line pain reliever and fever reducer, gentle enough for most people including children.",
+    uses:"Mild to moderate pain (headache, muscle aches, toothache, period pain) and fever reduction. Often the first choice because it's easier on the stomach than NSAIDs.",
+    adult:"500–1000mg every 4–6 hrs. Max 4000mg/24 hrs.",
+    child:"By weight/age — follow package dosing chart.",
+    side:["Rare at normal doses: nausea, rash","Serious liver damage if overdose or combined with alcohol"],
+    warnings:"Overdose can cause severe, sometimes delayed liver damage — check you aren't taking it in more than one product (e.g. a cold & flu remedy) at once.",
+    interactions:"Alcohol (liver strain), warfarin (may increase bleeding risk with regular high-dose use)."
+  },
+  {
+    name:"Ibuprofen", brands:"Advil, Motrin, Nurofen", category:"Pain & Fever", color:"#2F6E5C", bg:"#E3ECE6",
+    desc:"An anti-inflammatory painkiller (NSAID) that also reduces fever and swelling.",
+    uses:"Pain with inflammation — sprains, arthritis, period pain, headache, dental pain — plus fever.",
+    adult:"200–400mg every 4–6 hrs. Max 1200mg/24 hrs (OTC).",
+    child:"By weight/age — follow package dosing chart, from 3 months+.",
+    side:["Stomach upset, heartburn, nausea","Serious: stomach bleeding, kidney strain, raised blood pressure"],
+    warnings:"Take with food. Avoid if you have a stomach ulcer history, severe kidney disease, or are in the third trimester of pregnancy.",
+    interactions:"Other NSAIDs/aspirin, blood thinners, some blood pressure medicines, lithium."
+  },
+  {
+    name:"Aspirin", brands:"Bayer, Disprin, Ecotrin", category:"Pain & Fever", color:"#2F6E5C", bg:"#E3ECE6",
+    desc:"A classic NSAID; at low daily doses it's also used to thin the blood and protect the heart.",
+    uses:"Pain and fever (higher doses) or long-term heart attack/stroke prevention (low daily dose, only if prescribed).",
+    adult:"300–900mg every 4–6 hrs for pain (max 4g/day); 75–100mg once daily for heart protection.",
+    child:"Not for under-16s — risk of Reye's syndrome.",
+    side:["Stomach irritation, heartburn","Serious: bleeding, ringing in ears (tinnitus) at high doses"],
+    warnings:"Never give to children or teenagers with a viral illness. Increases bleeding risk before surgery or dental work.",
+    interactions:"Other blood thinners, NSAIDs, alcohol, methotrexate."
+  },
+  {
+    name:"Amoxicillin", brands:"Amoxil, Trimox", category:"Antibiotic", color:"#8A5A2E", bg:"#F0E3D3",
+    desc:"A penicillin-type antibiotic used for a broad range of bacterial infections.",
+    uses:"Ear, throat, sinus, chest and urinary infections caused by susceptible bacteria. Has no effect on viral infections like colds or flu.",
+    adult:"250–500mg every 8 hrs, for the full course prescribed (typically 5–7 days).",
+    child:"By weight — as prescribed by a doctor.",
+    side:["Diarrhea, nausea, rash","Serious: allergic reaction (hives, swelling, difficulty breathing)"],
+    warnings:"Always finish the full course even if you feel better, to avoid resistant bacteria. Tell your doctor about any penicillin allergy before starting.",
+    interactions:"Reduces effectiveness of some oral contraceptives; can interact with methotrexate and allopurinol."
+  },
+  {
+    name:"Azithromycin", brands:"Zithromax, Z-Pak", category:"Antibiotic", color:"#8A5A2E", bg:"#F0E3D3",
+    desc:"A macrolide antibiotic often prescribed as a short course for respiratory and other infections.",
+    uses:"Chest infections, some sexually transmitted infections, ear and skin infections.",
+    adult:"Typically 500mg on day 1, then 250mg daily for 4 more days (regimen varies by infection).",
+    child:"By weight — as prescribed by a doctor.",
+    side:["Stomach pain, diarrhea, nausea","Serious: irregular heartbeat (rare), liver problems"],
+    warnings:"Space doses evenly and complete the full course. Caution with existing heart rhythm problems.",
+    interactions:"Antacids (space apart by 2 hrs), warfarin, certain heart-rhythm medicines."
+  },
+  {
+    name:"Cetirizine", brands:"Zyrtec, Reactine", category:"Allergy", color:"#3E6B8C", bg:"#DFE8EE",
+    desc:"A once-daily, non-drowsy (mostly) antihistamine for allergy symptoms.",
+    uses:"Hay fever, hives, itchy eyes, and other allergic reactions.",
+    adult:"10mg once daily.",
+    child:"5mg once daily (age 6–11); check package for younger children.",
+    side:["Mild drowsiness, dry mouth, headache"],
+    warnings:"Can still cause sleepiness in some people — be cautious driving until you know how it affects you.",
+    interactions:"Sedatives, alcohol — added drowsiness."
+  },
+  {
+    name:"Loratadine", brands:"Claritin, Alavert", category:"Allergy", color:"#3E6B8C", bg:"#DFE8EE",
+    desc:"A non-drowsy, once-daily antihistamine similar in use to cetirizine.",
+    uses:"Seasonal allergies, hives, and itching from allergic reactions.",
+    adult:"10mg once daily.",
+    child:"5mg once daily (age 2–5, syrup); 10mg (6+).",
+    side:["Headache, dry mouth, rarely drowsiness"],
+    warnings:"Generally well tolerated; reduce dose in significant liver impairment (seek medical advice).",
+    interactions:"Few significant interactions; caution with strong CYP3A4 inhibitors (e.g. some antifungals)."
+  },
+  {
+    name:"Diphenhydramine", brands:"Benadryl", category:"Allergy", color:"#3E6B8C", bg:"#DFE8EE",
+    desc:"An older-generation antihistamine that works fast but causes noticeable drowsiness.",
+    uses:"Allergic reactions, hives, itching, and short-term sleep aid.",
+    adult:"25–50mg every 4–6 hrs. Max 300mg/24 hrs.",
+    child:"By weight/age — follow package dosing chart, from age 6+ typically.",
+    side:["Marked drowsiness, dry mouth, blurred vision, constipation"],
+    warnings:"Avoid driving or operating machinery. Use caution in older adults — linked to confusion and fall risk.",
+    interactions:"Alcohol, sedatives, other anticholinergic medicines."
+  },
+  {
+    name:"Metformin", brands:"Glucophage, Fortamet", category:"Diabetes", color:"#6B4C93", bg:"#E7E0EF",
+    desc:"The most commonly prescribed first-line medicine for type 2 diabetes.",
+    uses:"Lowers blood sugar in type 2 diabetes by reducing glucose production and improving insulin sensitivity.",
+    adult:"500mg 1–2x daily with food initially, gradually increased as directed (max ~2000–2550mg/day).",
+    child:"As prescribed for type 2 diabetes in some adolescents.",
+    side:["Nausea, diarrhea, stomach upset (often improves over time)","Rare: lactic acidosis, vitamin B12 deficiency with long-term use"],
+    warnings:"Pause before contrast dye scans or major surgery as advised by your doctor. Take with food to reduce stomach upset.",
+    interactions:"Alcohol (raises lactic acidosis risk), certain contrast dyes, some diuretics."
+  },
+  {
+    name:"Amlodipine", brands:"Norvasc", category:"Heart & Blood Pressure", color:"#B23A48", bg:"#F2DEE0",
+    desc:"A calcium channel blocker that relaxes blood vessels to lower blood pressure.",
+    uses:"High blood pressure and certain types of chest pain (angina).",
+    adult:"5mg once daily, may increase to 10mg once daily.",
+    child:"As prescribed by a specialist only.",
+    side:["Ankle swelling, flushing, headache, dizziness"],
+    warnings:"Rise slowly from sitting/lying to avoid dizziness. Don't stop suddenly without medical advice.",
+    interactions:"Simvastatin (dose limits apply), grapefruit juice, other blood pressure medicines."
+  },
+  {
+    name:"Losartan", brands:"Cozaar", category:"Heart & Blood Pressure", color:"#B23A48", bg:"#F2DEE0",
+    desc:"An ARB that blocks a hormone which tightens blood vessels, easing blood pressure.",
+    uses:"High blood pressure and protecting the kidneys in people with type 2 diabetes.",
+    adult:"50mg once daily, may increase to 100mg once daily.",
+    child:"As prescribed by a specialist only.",
+    side:["Dizziness, fatigue, high potassium levels"],
+    warnings:"Avoid in pregnancy — can harm the developing baby. Blood tests may be needed to monitor kidney function and potassium.",
+    interactions:"Potassium supplements/salt substitutes, NSAIDs, lithium, other blood pressure medicines."
+  },
+  {
+    name:"Atorvastatin", brands:"Lipitor", category:"Heart & Blood Pressure", color:"#B23A48", bg:"#F2DEE0",
+    desc:"A statin that lowers LDL (\"bad\") cholesterol to reduce heart attack and stroke risk.",
+    uses:"High cholesterol and prevention of cardiovascular disease in at-risk individuals.",
+    adult:"10–20mg once daily (evening), up to 80mg for higher-risk patients.",
+    child:"As prescribed by a specialist only, from age 10+ in specific conditions.",
+    side:["Muscle aches, headache, digestive upset"],
+    warnings:"Report unexplained muscle pain or weakness promptly — rare but serious muscle breakdown can occur.",
+    interactions:"Grapefruit juice, certain antibiotics/antifungals, other cholesterol medicines."
+  },
+  {
+    name:"Omeprazole", brands:"Prilosec, Losec", category:"Digestive", color:"#3E7C6E", bg:"#DCEBE6",
+    desc:"A proton pump inhibitor (PPI) that reduces stomach acid production.",
+    uses:"Heartburn, acid reflux (GERD), and stomach ulcers.",
+    adult:"20mg once daily before breakfast, for 2–8 weeks depending on the condition.",
+    child:"By weight — as prescribed by a doctor.",
+    side:["Headache, stomach pain, nausea, diarrhea"],
+    warnings:"Long-term use has been linked to reduced bone density and vitamin B12/magnesium deficiency — periodic review is recommended.",
+    interactions:"Clopidogrel (may reduce effectiveness), certain antifungals, methotrexate."
+  },
+  {
+    name:"Loperamide", brands:"Imodium", category:"Digestive", color:"#3E7C6E", bg:"#DCEBE6",
+    desc:"An anti-diarrheal that slows gut movement to firm up stools.",
+    uses:"Short-term relief of acute diarrhea, including travelers' diarrhea.",
+    adult:"4mg initially, then 2mg after each loose stool. Max 16mg/24 hrs (OTC use).",
+    child:"Not generally recommended under age 6 without medical advice.",
+    side:["Constipation, bloating, dizziness"],
+    warnings:"Stop and seek medical advice if diarrhea contains blood, or if fever develops — may signal an infection needing different treatment.",
+    interactions:"Other medicines that slow the gut; caution with certain heart-rhythm medicines at high doses."
+  },
+  {
+    name:"Antacid (Calcium Carbonate)", brands:"Tums, Rolaids", category:"Digestive", color:"#3E7C6E", bg:"#DCEBE6",
+    desc:"A fast-acting neutralizer for occasional heartburn and indigestion.",
+    uses:"Quick relief of heartburn, acid indigestion, and upset stomach.",
+    adult:"1–2 tablets as symptoms occur, up to package max per day.",
+    child:"Not generally recommended without medical advice.",
+    side:["Constipation, bloating", "Rare: high calcium levels with excessive long-term use"],
+    warnings:"Can interfere with absorption of other medicines — space at least 2 hours apart.",
+    interactions:"Antibiotics (tetracyclines, some others), iron supplements, thyroid medicine."
+  },
+  {
+    name:"Dextromethorphan", brands:"Robitussin DM, Delsym", category:"Cough & Cold", color:"#A67C2E", bg:"#F1E7D0",
+    desc:"A cough suppressant that acts on the brain's cough reflex, common in OTC cold remedies.",
+    uses:"Dry, irritating cough not producing mucus.",
+    adult:"10–20mg every 4 hrs, or 30mg every 6–8 hrs. Max 120mg/24 hrs.",
+    child:"By weight/age — follow package dosing chart, generally 6 years+.",
+    side:["Drowsiness, dizziness, nausea"],
+    warnings:"Never combine with MAOI antidepressants — risk of a dangerous reaction. Avoid doubling up across multiple cold products.",
+    interactions:"MAOIs, SSRIs (serotonin syndrome risk), other sedating medicines."
+  },
+  {
+    name:"Pseudoephedrine", brands:"Sudafed", category:"Cough & Cold", color:"#A67C2E", bg:"#F1E7D0",
+    desc:"A decongestant that shrinks swollen nasal blood vessels to relieve stuffiness.",
+    uses:"Nasal and sinus congestion from colds, flu, or allergies.",
+    adult:"60mg every 4–6 hrs. Max 240mg/24 hrs.",
+    child:"Not generally recommended under age 6; check local guidance.",
+    side:["Jitteriness, raised heart rate, trouble sleeping"],
+    warnings:"Avoid or use with caution if you have high blood pressure, heart disease, or an overactive thyroid.",
+    interactions:"MAOIs, other decongestants/stimulants, some blood pressure medicines."
+  },
+  {
+    name:"Melatonin", brands:"Various OTC brands", category:"Sleep", color:"#5C4A8A", bg:"#E5E1F0",
+    desc:"A hormone supplement that signals to the body it's time to sleep, useful for shifting sleep timing.",
+    uses:"Jet lag, shift-work sleep issues, and mild difficulty falling asleep.",
+    adult:"0.5–5mg, taken 30–60 minutes before bedtime.",
+    child:"Only under a doctor's guidance.",
+    side:["Grogginess next morning, headache, vivid dreams"],
+    warnings:"Not a sedative in the traditional sense — effects are mild and timing matters more than dose.",
+    interactions:"Blood thinners, sedatives, immunosuppressants."
+  }
+];
+
+const CATEGORY_META = {};
+MEDICINES.forEach(m=>{ CATEGORY_META[m.category] = {color:m.color, bg:m.bg}; });
+const CATEGORIES = ["All", ...Array.from(new Set(MEDICINES.map(m=>m.category)))];
+
+let activeCategory = "All";
+let query = "";
+
+const grid = document.getElementById('grid');
+const chipsEl = document.getElementById('chips');
+const emptyState = document.getElementById('emptyState');
+const resultCount = document.getElementById('resultCount');
+const searchInput = document.getElementById('searchInput');
+const clearBtn = document.getElementById('clearBtn');
+const overlay = document.getElementById('overlay');
+const labelContent = document.getElementById('labelContent');
+
+function renderChips(){
+  chipsEl.innerHTML = CATEGORIES.map(c=>
+    `<button class="chip ${c===activeCategory?'active':''}" data-cat="${c}">${c}</button>`
+  ).join('');
+  chipsEl.querySelectorAll('.chip').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      activeCategory = btn.dataset.cat;
+      renderChips();
+      renderGrid();
+    });
+  });
+}
+
+function matches(m, q){
+  if(!q) return true;
+  const hay = (m.name + " " + m.brands + " " + m.uses + " " + m.category).toLowerCase();
+  return hay.includes(q.toLowerCase());
+}
+
+function renderGrid(){
+  const filtered = MEDICINES.filter(m=>
+    (activeCategory === "All" || m.category === activeCategory) && matches(m, query)
+  );
+
+  resultCount.textContent = query || activeCategory !== "All"
+    ? `${filtered.length} result${filtered.length!==1?'s':''}`
+    : `${MEDICINES.length} medicines indexed`;
+
+  if(filtered.length === 0){
+    grid.style.display = 'none';
+    emptyState.style.display = 'block';
+    return;
+  }
+  grid.style.display = 'grid';
+  emptyState.style.display = 'none';
+
+  grid.innerHTML = filtered.map((m, i)=>{
+    const idx = MEDICINES.indexOf(m);
+    return `
+    <div class="card" style="--cat-color:${m.color}; --cat-bg:${m.bg};" data-idx="${idx}">
+      <div class="card-top">
+        <span class="card-badge">${m.category}</span>
+      </div>
+      <h3>${m.name}</h3>
+      <div class="brands">${m.brands}</div>
+      <p>${m.desc}</p>
+      <span class="arrow">→</span>
+    </div>`;
+  }).join('');
+
+  grid.querySelectorAll('.card').forEach(card=>{
+    card.addEventListener('click', ()=> openLabel(MEDICINES[parseInt(card.dataset.idx)]));
+  });
+}
+
+function openLabel(m){
+  labelContent.innerHTML = `
+    <div class="label-head" style="background:${shade(m.color)}">
+      <button class="close-btn" id="closeBtn" aria-label="Close">✕</button>
+      <div class="label-badge">${m.category}</div>
+      <h2>${m.name}</h2>
+      <div class="brands">Also sold as: ${m.brands}</div>
+    </div>
+    <div class="label-body">
+      <div class="lb-section">
+        <div class="lb-label">What it's for</div>
+        <p>${m.uses}</p>
+      </div>
+      <div class="lb-section">
+        <div class="lb-label">Typical dosage</div>
+        <div class="dosage-grid">
+          <div class="dosage-box"><div class="k">Adult</div><div class="v">${m.adult}</div></div>
+          <div class="dosage-box"><div class="k">Child</div><div class="v">${m.child}</div></div>
+        </div>
+      </div>
+      <div class="lb-section">
+        <div class="lb-label">Side effects</div>
+        <ul>${m.side.map(s=>`<li>${s}</li>`).join('')}</ul>
+      </div>
+      <div class="lb-section">
+        <div class="warn-box">
+          <div class="lb-label">Warnings</div>
+          <p>${m.warnings}</p>
+        </div>
+      </div>
+      <div class="lb-section">
+        <div class="lb-label">Interactions to flag</div>
+        <p>${m.interactions}</p>
+      </div>
+    </div>
+    <div class="label-foot"><strong>Not medical advice.</strong> Dosages shown are typical OTC/general ranges for informational purposes — always follow your prescription label, the package leaflet, or your pharmacist's instructions.</div>
+  `;
+  overlay.classList.add('open');
+  document.body.style.overflow = 'hidden';
+  document.getElementById('closeBtn').addEventListener('click', closeLabel);
+}
+
+function closeLabel(){
+  overlay.classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+overlay.addEventListener('click', (e)=>{ if(e.target === overlay) closeLabel(); });
+document.addEventListener('keydown', (e)=>{ if(e.key === 'Escape') closeLabel(); });
+
+function shade(hex){
+  // darken a hex color slightly for the label header background
+  const c = hex.replace('#','');
+  const num = parseInt(c,16);
+  let r = (num>>16) - 25, g = ((num>>8)&0xff) - 25, b = (num&0xff) - 25;
+  r = Math.max(0,r); g = Math.max(0,g); b = Math.max(0,b);
+  return `rgb(${r},${g},${b})`;
+}
+
+searchInput.addEventListener('input', (e)=>{
+  query = e.target.value;
+  clearBtn.classList.toggle('show', query.length>0);
+  renderGrid();
+});
+clearBtn.addEventListener('click', ()=>{
+  query = ''; searchInput.value=''; clearBtn.classList.remove('show'); searchInput.focus();
+  renderGrid();
+});
+
+renderChips();
+renderGrid();
+</script>
+</body>
+</html>
